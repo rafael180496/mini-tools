@@ -95,7 +95,11 @@ de las opciones de un `Select`.
 
 ## Equipo de agentes (3 roles)
 
-Toda tarea no trivial pasa por el equipo de [.claude/agents/](../agents/). Un cambio de una línea no necesita el equipo.
+Toda tarea de código pasa por el equipo de [.claude/agents/](../agents/), bajo **mando centralizado**:
+
+- **El orquestador asigna siempre primero.** Ningún `fullstack-dev` ni `qa-reviewer` actúa sin un brief del `architect-orchestrator`, que evalúa y descompone cada tarea antes.
+- **El orquestador nunca desarrolla.** No escribe ni edita código de implementación, ni siquiera una línea: solo arquitectura, `.claude/specs/`, asignación, supervisión y aprobación final. Su `Edit`/`Write` es para specs, `CLAUDE.md` y `.claude/rules/`.
+- **El orquestador revisa siempre después.** Revisa el `CHANGED`/`SUMMARY`/`BLOCKERS` de los devs antes del sync y de QA, y los dos dictámenes de QA antes de cerrar. Nada avanza de etapa sin su revisión.
 
 | Agente | Modelo y esfuerzo | Estilo | Rol |
 | --- | --- | --- | --- |
@@ -108,9 +112,9 @@ Ciclo por feature:
 
 1. **Planificación** (`architect-orchestrator`): Graphify si existe, spec en `.claude/specs/` dividido en sub-tareas atómicas con criterios verificables, plan explicado al usuario en lenguaje normal.
 2. **Implementación en paralelo**: dos `fullstack-dev` en un solo mensaje, sin archivos compartidos (puntos de choque: `app.go`/`main.go`, `frontend/wailsjs/`, `backend/vault/migrations.go`, i18n, `CHANGELOG.md`, `index.html`/`es/index.html`, `Workspace.tsx`, `go.mod`/`package.json`).
-3. **Sync de código**: **un** `codegraph sync` sobre los cambios consolidados (no por archivo ni por dev).
+3. **Revisión dev y sync de código**: el orquestador revisa los dos reportes y después corre **un** `codegraph sync` sobre los cambios consolidados (no por archivo ni por dev).
 4. **QA en paralelo**: dos `qa-reviewer` en un solo mensaje sobre el diff de la sub-tarea.
-5. **Corrección y cierre**: con `FAIL`, solo las viñetas vuelven al dev dueño; con dos `PASS`, verificación final (`go build`/`vet`/`test`, `pnpm build`, `i18n-check.sh`, `check-bindings.py` si cambiaron bindings), `graphify update .` si cerró la feature o cambió un spec, y resumen al usuario.
+5. **Revisión QA, corrección y cierre**: el orquestador revisa los dos dictámenes; con `FAIL`, solo las viñetas vuelven al dev dueño; con dos `PASS`, verificación final (`go build`/`vet`/`test`, `pnpm build`, `i18n-check.sh`, `check-bindings.py` si cambiaron bindings), `graphify update .` si cerró la feature o cambió un spec, y resumen al usuario.
 
 Si el `architect-orchestrator` corre como sub-agente sin la herramienta `Agent`, devuelve los briefs `dev A` / `dev B` y la sesión principal los lanza en un mismo mensaje. Los agentes de `.claude/agents/` se cargan al abrir la sesión: tras crear o editar uno, reiniciar Claude Code (o `/agents`).
 
