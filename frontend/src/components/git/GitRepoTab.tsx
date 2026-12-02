@@ -46,6 +46,7 @@ import {
     GitSyncSubmodules,
     GitRemoveSubmodule,
     GitListRepos,
+    GitRemotes,
     GitLog,
     GitPull,
     GitPush,
@@ -103,6 +104,7 @@ import StashPanel from './StashPanel'
 import StashPreview from './StashPreview'
 import ChangesPanel from './ChangesPanel'
 import HistoryPanel from './HistoryPanel'
+import {foldersToOpenFor} from '../../lib/gitRefs'
 import GitWorkPanel from './GitWorkPanel'
 import GitToolbar from './GitToolbar'
 import {onGitRequest, takePendingGit, type GitRequest} from '../../lib/gitBus'
@@ -584,6 +586,40 @@ export default function GitRepoTab({
     // mutating action already funnels through reload, so the tab badge stays
     // right without a second refresh path to keep in sync.
     const [stashes, setStashes] = useState<git.Stash[]>([])
+    // Remotos del repositorio: el árbol de referencias del Historial los
+    // muestra igual que el de la barra lateral.
+    const [remotes, setRemotes] = useState<git.Remote[]>([])
+
+    // Abiertos del árbol de referencias del panel de historial. Viven acá y no
+    // en el panel porque éste se desmonta al cambiar de vista: con el estado
+    // adentro, volver al historial resembraba y reabría lo que el usuario plegó.
+    // Se siembra una sola vez por repositorio, cuando llegan las ramas: el grupo
+    // de ramas y las carpetas que llevan a la rama actual.
+    const [openRefSections, setOpenRefSections] = useState<Set<string>>(() => new Set())
+    const seededRefsFor = useRef<string | null>(null)
+    useEffect(() => {
+        if (seededRefsFor.current === repoId || branches.length === 0) return
+        seededRefsFor.current = repoId
+        const local = branches.filter((b) => !b.isRemote)
+        const current = local.find((b) => b.isCurrent)
+        setOpenRefSections((prev) => {
+            const next = new Set(prev)
+            next.add(`${repoId}:branches`)
+            if (current) for (const path of foldersToOpenFor(local, current.name)) next.add(`${repoId}:bf:${path}`)
+            return next
+        })
+    }, [branches, repoId])
+    const toggleRefSection = useCallback((key: string) => {
+        setOpenRefSections((prev) => {
+            const next = new Set(prev)
+            if (next.has(key)) next.delete(key)
+            else next.add(key)
+            return next
+        })
+    }, [])
+    // Registro del repositorio en el vault: el árbol de referencias del
+    // Historial lo usa como contexto de sus acciones.
+    const [repoRecord, setRepoRecord] = useState<vault.GitRepo | null>(null)
 
     // Pinned branches come from the repository record (vault), not from
     // component state: they have to survive closing the tab, and they are
@@ -596,6 +632,7 @@ export default function GitRepoTab({
                 if (cancelled) return
                 const repo = (repos ?? []).find((r) => r.id === repoId)
                 setPinned(repo?.pinnedBranches ?? [])
+                setRepoRecord(repo ?? null)
             })
             .catch(() => {})
         return () => {
@@ -1404,14 +1441,17 @@ export default function GitRepoTab({
                   : hidden.size > 0
                     ? new git.LogOptions({...base, revs: visibleRefs})
                     : new git.LogOptions({...base, all: true})
-            const [log, st, prog, stash, tgs] = await Promise.all([
+            const [log, st, prog, stash, tgs, rems] = await Promise.all([
                 GitLog(repoId, logOpts),
                 GitStatus(repoId),
                 GitInProgress(repoId),
                 GitStashes(repoId),
                 GitTags(repoId),
+                GitRemotes(repoId).catch(() => null),
             ])
             setStashes(stash ?? [])
+            // Si la lectura de remotos falla se conservan los ya cargados.
+            if (rems) setRemotes(rems)
             setCommits(log ?? [])
             setBranches(brs ?? [])
             setTags(tgs ?? [])
@@ -2523,15 +2563,6 @@ export default function GitRepoTab({
     const staged = status?.files?.filter((f) => f.staged) ?? []
     const unstaged = status?.files?.filter((f) => !f.staged) ?? []
 
-    // Las ramas que entran en «Solo mi trabajo» (la actual, los troncos que
-    // existen y las ancladas), en ese orden. La columna de Historial las ofrece
-    // como saltos rápidos; el resto de las ramas se busca desde el chip de la
-    // barra.
-    const quickRefs = useMemo(
-        () => focusRefsOf(branches, pinned).map((n) => branches.find((b) => b.name === n)).filter((b): b is git.Branch => !!b),
-        [branches, pinned],
-    )
-
     // El mensaje del commit al que apunta HEAD, para precargar «Enmendar».
     const lastCommitMessage = useMemo(() => {
         const head = commits.find((c) => c.isHead)
@@ -2806,23 +2837,22 @@ export default function GitRepoTab({
                     onFocusMode={setFocusMode}
                     commitCount={commits.length}
                     loading={loadingLog}
-                    quickRefs={quickRefs}
+                    repo={repoRecord ?? new vault.GitRepo({id: repoId, name: repoName})}
                     branches={branches}
+                    remotes={remotes}
                     tags={tags}
-                    stashCount={stashes.length}
+                    stashes={stashes}
                     pinned={pinned}
+                    openSections={openRefSections}
+                    onToggleSection={toggleRefSection}
                     selectedBranch={selectedBranch}
-                    busy={!!busy}
-                    onRevealBranch={(b) => void selectBranch(b)}
-                    onCheckout={checkoutBranch}
                     onTogglePin={(name) => void togglePinned(name)}
-                    onBranchMenu={(b, e) => setMenu({x: e.clientX, y: e.clientY, items: branchMenuItems(b)})}
-                    onRevealTag={(tg) => void revealCommit(tg.hash)}
-                    onTagMenu={(tg, e) => setMenu({x: e.clientX, y: e.clientY, items: tagMenuItems(tg)})}
-                    onCreateBranch={() => promptCreateBranch('')}
-                    onCreateTag={promptCreateTag}
-                    onManageRemotes={() => openSettings('remotes')}
-                    onOpenStashes={() => setView('stash')}
+                    onChanged={() => {
+                        void reload()
+                        onChanged()
+                    }}
+                    onError={setError}
+                    onOpenSettings={(tab) => openSettings(tab)}
                 />
             ) : view === 'stash' ? (
                 <StashPanel

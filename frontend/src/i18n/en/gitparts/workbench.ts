@@ -72,7 +72,6 @@ const en: Messages<typeof es> = {
         prefixTitle: (p) => `Adds "${p.prefix}" to the search to filter by that criterion. They can be combined.`,
         focusHint: 'Current branch, trunks and pinned',
         quickRefs: 'Quick branches',
-        noQuickRefs: 'No branches to show.',
         quickRefsHint: 'The current branch, the trunks and the pinned ones. Click: see it in the graph. Double click: switch to it. All the others, from the branch name in the bar above.',
         pin: (p) => `Pin "${p.name}"`,
         unpin: (p) => `Unpin "${p.name}"`,

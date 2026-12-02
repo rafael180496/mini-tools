@@ -34,6 +34,9 @@ interface RepoRefsTreeProps {
     actions: RepoRefActions
     onTogglePin: (name: string) => void
     onManageRemotes: () => void
+    // No dibuja el campo de filtro: lo controla quien monta el árbol (el panel
+    // Historial de la pestaña tiene el suyo, arriba de la lista).
+    hideFilterRow?: boolean
 }
 
 // Lo que cuelga de un repositorio desplegado: ramas (con las ancladas arriba y
@@ -48,7 +51,7 @@ interface RepoRefsTreeProps {
 // pestaña solo muestra el grafo), por eso trae lo que antes tenía el árbol
 // interno de la pestaña: filtro, anclas, menús completos, clic que lleva el
 // grafo hasta el commit.
-export default function RepoRefsTree({ctx, depth, pinned, ui, actions, onTogglePin, onManageRemotes}: RepoRefsTreeProps) {
+export default function RepoRefsTree({ctx, depth, pinned, ui, actions, onTogglePin, onManageRemotes, hideFilterRow = false}: RepoRefsTreeProps) {
     const t = useT()
     const tg = t.sidebar.git
     const tr = t.sidebar.gitRefs
@@ -150,7 +153,7 @@ export default function RepoRefsTree({ctx, depth, pinned, ui, actions, onToggleP
 
     return (
         <>
-            {(ui.filterOpen || filtering) && <FilterRow depth={depth} repoName={repo.name} ui={ui} />}
+            {!hideFilterRow && (ui.filterOpen || filtering) && <FilterRow depth={depth} repoName={repo.name} ui={ui} />}
 
             {nothing && (
                 <Guided depth={depth}>

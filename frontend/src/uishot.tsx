@@ -1886,6 +1886,18 @@ const views_repo = (
     />
 )
 
+// El Historial acoplado a la barra lateral, como en la app: la columna de trabajo
+// se portalea en un contenedor que hace de barra (la pestaña sola no la dibuja).
+function RepoWithWorkHost() {
+    const [host, setHost] = useState<HTMLDivElement | null>(null)
+    return (
+        <div className="flex h-screen">
+            <div ref={setHost} className="flex w-[300px] shrink-0 flex-col border-r border-outline-variant bg-surface-container-lowest" />
+            <div className="flex min-w-0 flex-1 flex-col">{cloneElement(views_repo, {workHost: host})}</div>
+        </div>
+    )
+}
+
 const views_chat = (
     <AgentChat
         sessionId="chat-1"
@@ -2259,7 +2271,7 @@ const views: Record<string, React.ReactNode> = {
         />
     ),
     agentmode: views_repo,
-    gitworkhistory: views_repo,
+    gitworkhistory: <RepoWithWorkHost />,
     gitworkchanges: views_repo,
     gitworkdiff: views_repo,
     gitworkstash: views_repo,

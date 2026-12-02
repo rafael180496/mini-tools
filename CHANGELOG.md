@@ -13,6 +13,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ### Mejorado
 
+- **El panel Historial de la pestaña Git usa el mismo árbol de referencias que la barra lateral.** Las ramas, remotos, tags y stashes ya no son una lista plana aparte: se ven con carpetas por prefijo, la rama actual marcada, las ancladas arriba, los commits por delante y por detrás con color y los menús de clic derecho completos (merge, rebase, upstream, carpetas, remotos, tags y stashes). Se conservan la búsqueda de commits, «Solo mi trabajo», el filtro de ramas y tags y el clic que revela la rama en el grafo (doble clic para cambiar a ella).
 - **Sincronización automática del sidebar al tocar cualquier pestaña Git.** Al cambiar entre pestañas Git abiertas o volver a tocar la pestaña Git activa, el sidebar se ubica automáticamente en el `ProjectExplorer` de ese repositorio.
 - **Iconos adicionales de archivos.** Agregados íconos dedicados para `.gradle`, `gradlew` y `.properties`.
 - **Mensajes de permisos de carpetas en macOS (`Info.plist`) y subsistema GUI explícito en Windows.** Actualizadas las descripciones TCC para reflejar proyectos/Git además de SFTP, añadido `-H windowsgui` explícito en `scripts/package-windows.sh` y cambiado `dockerctl/launch.go` a `hidewin.NoConsole`.

@@ -72,7 +72,6 @@ export default {
         prefixTitle: (p: {prefix: string}) => `Agrega «${p.prefix}» a la búsqueda para filtrar por ese criterio. Se pueden combinar.`,
         focusHint: 'Rama actual, troncos y ancladas',
         quickRefs: 'Ramas rápidas',
-        noQuickRefs: 'Sin ramas para mostrar.',
         quickRefsHint: 'La rama actual, los troncos y las ancladas. Clic: verla en el grafo. Doble clic: cambiar a ella. Todas las demás, desde el nombre de la rama en la barra de arriba.',
         pin: (p: {name: string}) => `Anclar «${p.name}»`,
         unpin: (p: {name: string}) => `Desanclar «${p.name}»`,
