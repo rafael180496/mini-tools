@@ -5,9 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -123,7 +121,7 @@ func runAllRaw(ctx context.Context, args ...string) (string, error) {
 	}
 	cmd := exec.CommandContext(ctx, bin, args...)
 	hidewin.Hide(cmd)
-	cmd.Env = append(os.Environ(), "PATH="+os.Getenv("PATH")+string(os.PathListSeparator)+filepath.Dir(bin))
+	cmd.Env = cliEnv(bin)
 	var buf bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &buf, &buf
 	if err := cmd.Run(); err != nil {
@@ -145,7 +143,7 @@ func streamTo(ctx context.Context, w io.Writer, args ...string) error {
 	}
 	cmd := exec.CommandContext(ctx, bin, args...)
 	hidewin.Hide(cmd)
-	cmd.Env = append(os.Environ(), "PATH="+os.Getenv("PATH")+string(os.PathListSeparator)+filepath.Dir(bin))
+	cmd.Env = cliEnv(bin)
 	var errb bytes.Buffer
 	// Docker manda a stderr lo que el contenedor escribió en su stderr: es parte
 	// de los logs. Pero también sus propios errores; si el comando falla, lo que

@@ -22,6 +22,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 - **Superposición de «N commits cargados» sobre las ramas en el sidebar Git.** El pie del conteo de commits queda fijo fuera del área scrollable de `HistoryPanel`.
 - **Desborde horizontal en la sub-pestaña `Agentes` del sidebar.** Las tarjetas de consumo de tokens envuelven su cabecera con `flex-wrap` y el selector «Agente por defecto» usa ancho completo en modo embebido.
+- **Los hooks de git (husky, lefthook, pre-commit) encuentran `pnpm`, `node` y `npx` al commitear desde el módulo Git aunque la app se abra desde el Dock o el Finder.** Los comandos git (y los de Docker) usan el `PATH` del shell de login del usuario (nvm, volta, fnm, asdf, mise, Homebrew), resuelto una sola vez al arrancar; antes el commit fallaba con «pnpm: command not found» porque una app lanzada desde el Dock hereda un `PATH` mínimo.
 
 ## [2.10.8] - 2026-11-25
 

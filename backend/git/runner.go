@@ -6,10 +6,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
 
+	"mini-tools/backend/agents"
 	"mini-tools/backend/hidewin"
 	"mini-tools/backend/i18n"
 )
@@ -137,8 +139,22 @@ func (r *Runner) binary() (string, error) {
 // LC_ALL=C pins the language of git's own messages so parsing stays stable on
 // a non-English system. Porcelain output is already locale-independent, but
 // error text is not, and errors are shown to the user.
+//
+// PATH is rebuilt with agents.PathEnv instead of inherited as is: an app opened
+// from the Dock gets a bare /usr/bin:/bin:/usr/sbin:/sbin, and git runs the
+// repository's hooks (husky, lefthook, pre-commit) with this environment, so a
+// hook calling pnpm/node installed through nvm would fail with "command not
+// found". PathEnv prepends the PATH of the user's login shell.
 func hardenedEnv(extra []string) []string {
-	env := append(os.Environ(),
+	inherited := os.Environ()
+	env := make([]string, 0, len(inherited)+8+len(extra))
+	for _, kv := range inherited {
+		if !hasPathKey(kv) {
+			env = append(env, kv)
+		}
+	}
+	env = append(env,
+		"PATH="+agents.PathEnv(),
 		"GIT_TERMINAL_PROMPT=0",
 		"LC_ALL=C",
 		// Never let a pager attach — git would wait on a pager that has no
@@ -150,6 +166,19 @@ func hardenedEnv(extra []string) []string {
 		"COLUMNS=1000",
 	)
 	return append(env, extra...)
+}
+
+// hasPathKey reports whether an environment entry is the PATH variable. On
+// Windows variable names are case-insensitive ("Path"); elsewhere only the
+// exact "PATH" is, and a lowercase "path=" is an unrelated variable.
+func hasPathKey(kv string) bool {
+	if len(kv) < 5 || kv[4] != '=' {
+		return false
+	}
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(kv[:4], "PATH")
+	}
+	return kv[:4] == "PATH"
 }
 
 // run executes git inside repoPath and returns stdout. stderr is folded into

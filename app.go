@@ -37,6 +37,7 @@ import (
 	"mini-tools/backend/sqlintel"
 	"mini-tools/backend/sshconn"
 	"mini-tools/backend/updatecheck"
+	"mini-tools/backend/userpath"
 	"mini-tools/backend/vault"
 	"mini-tools/backend/vaultgate"
 )
@@ -228,6 +229,10 @@ func NewApp() *App {
 // so we can call the runtime methods
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+
+	// Resolve the user's login-shell PATH in the background so the first git
+	// commit (hooks that need nvm/pnpm) does not pay for the shell's startup.
+	userpath.Warm()
 
 	store, err := vault.Open(a.gate)
 	if err != nil {

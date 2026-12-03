@@ -6,7 +6,6 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strconv"
 	"sync"
 	"time"
@@ -65,7 +64,7 @@ func (s *LogStreams) Start(sessionID, containerID string, tail int, emit EmitFun
 	// reabrir el flujo para encenderlos.
 	cmd := exec.CommandContext(ctx, bin, "logs", "--follow", "--timestamps", "--tail", strconv.Itoa(tail), containerID)
 	hidewin.Hide(cmd)
-	cmd.Env = append(os.Environ(), "PATH="+os.Getenv("PATH")+string(os.PathListSeparator)+filepath.Dir(bin))
+	cmd.Env = cliEnv(bin)
 	// stdout y stderr del contenedor llegan por canales distintos de la CLI;
 	// juntos en una tubería salen en el orden en que se escribieron.
 	pr, pw, err := os.Pipe()

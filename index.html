@@ -1366,6 +1366,7 @@ If a session older than an hour shows up, report it in [[On-call · who to call]
     <li>Write the message and press <strong>Commit</strong> (<kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>Enter</kbd> does the same). The ✨ button drafts it with the agent from the staged diff.</li>
     <li><strong>Amend</strong> rewrites the last commit with the message and what is staged — it loads the previous message for you. Only use it if that commit is not published yet.</li>
     <li>Each file has stage / unstage and discard buttons (they show on hover); each group has its own for <strong>all</strong> of them. Click a file to see its diff; the arrow on its left unfolds the diff inside the list.</li>
+    <li>The repository hooks (husky, lefthook, pre-commit) run with the <code>PATH</code> of your login shell, so they find node, pnpm and npx installed with nvm, volta, Homebrew and the like even if you open the app from the Dock.</li>
   </ul>
 
   <h2 id="git-trabajo--diff">The diff</h2>

@@ -1374,6 +1374,7 @@ Si aparece una sesión de más de una hora, avisar en [[Guardia · a quién llam
     <li>Escribí el mensaje y apretá <strong>Commit</strong> (<kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>Enter</kbd> hace lo mismo). El botón ✨ lo redacta con el agente a partir del diff preparado.</li>
     <li><strong>Enmendar</strong> reescribe el último commit con el mensaje y lo que esté en el stage — te precarga el mensaje anterior. Usalo solo si ese commit todavía no está publicado.</li>
     <li>Cada archivo tiene botones de preparar / quitar y descartar (aparecen al pasar el mouse); cada grupo tiene los suyos para <strong>todos</strong>. Un clic en un archivo muestra su diff; la flecha de su izquierda despliega el diff dentro de la lista.</li>
+    <li>Los hooks del repositorio (husky, lefthook, pre-commit) corren con el <code>PATH</code> de tu shell de login, así que encuentran node, pnpm y npx instalados con nvm, volta, Homebrew y similares aunque abrás la app desde el Dock.</li>
   </ul>
 
   <h2 id="git-trabajo--diff">El diff</h2>

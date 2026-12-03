@@ -27,6 +27,7 @@ import (
 	"strings"
 	"time"
 
+	"mini-tools/backend/agents"
 	"mini-tools/backend/hidewin"
 	"mini-tools/backend/i18n"
 )
@@ -169,6 +170,24 @@ func find() string {
 	return ""
 }
 
+// cliEnv arma el entorno de un proceso de la CLI: el del proceso, con el PATH
+// del shell de login del usuario (`agents.PathEnv`) y el directorio de la CLI
+// al final. Una app abierta desde el Dock hereda un PATH mínimo, y los
+// docker-credential-* y los plugins de compose/buildx viven en el del usuario.
+// Se quita la entrada PATH= previa: con dos, cuál toma exec queda al azar.
+func cliEnv(bin string) []string {
+	env := make([]string, 0, len(os.Environ())+1)
+	for _, kv := range os.Environ() {
+		// En Windows las variables no distinguen mayúsculas (`Path=`); en unix
+		// `path=` es otra variable y no se toca.
+		if len(kv) >= 5 && (kv[:5] == "PATH=" || (runtime.GOOS == "windows" && strings.EqualFold(kv[:5], "PATH="))) {
+			continue
+		}
+		env = append(env, kv)
+	}
+	return append(env, "PATH="+agents.PathEnv()+string(os.PathListSeparator)+filepath.Dir(bin))
+}
+
 // run ejecuta `docker args…` y devuelve su stdout. El error lleva lo que Docker
 // escribió en stderr, que es lo informativo («No such container», «Cannot
 // connect to the Docker daemon…»), no el «exit status 1» pelado.
@@ -181,7 +200,7 @@ func run(ctx context.Context, args ...string) (string, error) {
 	hidewin.Hide(cmd)
 	// El directorio de la CLI al PATH: algunos contextos invocan helpers
 	// (docker-credential-*, plugins) que viven junto a ella.
-	cmd.Env = append(os.Environ(), "PATH="+os.Getenv("PATH")+string(os.PathListSeparator)+filepath.Dir(bin))
+	cmd.Env = cliEnv(bin)
 	var out, errb bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &errb

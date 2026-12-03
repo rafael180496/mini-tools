@@ -30,6 +30,7 @@ import (
 	"strings"
 
 	"mini-tools/backend/i18n"
+	"mini-tools/backend/userpath"
 )
 
 // Agent es una entrada del catálogo, ya resuelta contra esta máquina y contra
@@ -206,7 +207,10 @@ func resolveBin(bin string) string {
 	if p, err := exec.LookPath(bin); err == nil {
 		return p
 	}
-	for _, dir := range extraLookupDirs() {
+	// Primero lo que ve el usuario en su terminal (nvm, volta, brew…), después
+	// las ubicaciones fijas.
+	dirs := append(userpath.LoginPath(), extraLookupDirs()...)
+	for _, dir := range dirs {
 		for _, name := range binNames(bin) {
 			p := filepath.Join(dir, name)
 			if info, err := os.Stat(p); err == nil && !info.IsDir() {
@@ -364,30 +368,53 @@ func KeyEnvFor(id string) string {
 	return ""
 }
 
-// PathEnv devuelve el valor de PATH que hay que darle a una sesión de agente:
-// el heredado más los directorios habituales de instalación.
+// PathEnv devuelve el valor de PATH que hay que darle a un proceso que lanza
+// la app (sesión de agente, comando git, terminal): el del shell de login del
+// usuario, más el heredado, más los directorios habituales de instalación.
 //
-// Sin esto, el agente arranca (lo encontramos con resolveBin y lo invocamos
-// por nombre desde un login shell que sí lee el perfil) pero los subprocesos
-// que él lance pueden no encontrar node, bun o git — el mismo problema de
-// PATH recortado que resuelve abrir la shell como login shell, un escalón más
-// abajo.
+// Orden: primero el del login shell, porque es lo que el usuario ve en su
+// terminal (la versión de node activa de nvm, brew antes que /usr/bin). El
+// heredado de una app abierta desde el Dock es /usr/bin:/bin:… y, si fuera
+// primero, taparía p. ej. el python o el git de brew con los stubs del
+// sistema. Después lo heredado que falte y, al final, extraLookupDirs. Sin
+// entradas vacías, relativas ni duplicadas, conservando el orden de primera aparición.
+//
+// Sin esto, un subproceso (el agente, un hook de husky que llama a pnpm) no
+// encuentra node, pnpm, bun o git: el PATH recortado de una app gráfica no
+// incluye lo que instalan nvm, volta, fnm, asdf o mise. En Windows el PATH
+// heredado ya es el del usuario y LoginPath es nil.
 func PathEnv() string {
-	current := os.Getenv("PATH")
 	sep := ":"
 	if runtime.GOOS == "windows" {
 		sep = ";"
 	}
-	parts := strings.Split(current, sep)
-	seen := make(map[string]bool, len(parts))
-	for _, p := range parts {
-		seen[p] = true
-	}
-	for _, dir := range extraLookupDirs() {
-		if !seen[dir] {
-			parts = append(parts, dir)
-			seen[dir] = true
+	var parts []string
+	seen := make(map[string]bool)
+	add := func(p string) {
+		// Solo rutas absolutas: una entrada relativa ("." o "bin") se
+		// resolvería contra el cwd del proceso, y un hook con cwd en el repo
+		// podría terminar ejecutando binarios del propio repo.
+		if !filepath.IsAbs(p) {
+			return
 		}
+		key := p
+		if runtime.GOOS == "windows" {
+			key = strings.ToLower(p)
+		}
+		if seen[key] {
+			return
+		}
+		seen[key] = true
+		parts = append(parts, p)
+	}
+	for _, p := range userpath.LoginPath() {
+		add(p)
+	}
+	for _, p := range strings.Split(os.Getenv("PATH"), sep) {
+		add(p)
+	}
+	for _, p := range extraLookupDirs() {
+		add(p)
 	}
 	return strings.Join(parts, sep)
 }
