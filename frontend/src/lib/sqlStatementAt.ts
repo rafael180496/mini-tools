@@ -97,3 +97,112 @@ export function statementAt(doc: string, pos: number): StatementSpan {
 
     return {text: doc, from: 0, to: doc.length}
 }
+
+// --- Qué ejecuta Ctrl/Cmd+Enter sin selección -------------------------------
+//
+// `statementAt` solo mira los `;`. En una consola de trabajo eso no alcanza:
+// lo normal es tener una consulta debajo de otra, separadas por un renglón en
+// blanco y SIN punto y coma — y entonces el tramo entre dos `;` se traga tres
+// consultas. Antes, para no caer en eso, Ctrl+Enter mandaba solo el RENGLÓN del
+// cursor, y una consulta escrita en dos renglones fallaba (Oracle recibía
+// `FROM tabla` y contestaba ORA-00900).
+//
+// `sqlTargetAt` decide como DataGrip:
+//   1. Un bloque PL/SQL (DECLARE/BEGIN/CREATE PROCEDURE…) se manda entero,
+//      hasta su `/` o su `END;` de columna 0 — sus `;` y renglones en blanco
+//      son parte del cuerpo.
+//   2. Si no, la sentencia es el tramo entre `;` RECORTADO al párrafo (los
+//      renglones no vacíos contiguos) que contiene el cursor.
+//   3. Con el cursor en un renglón vacío (o en el `/`), se usa la sentencia de
+//      arriba: es la que se acaba de escribir.
+//
+// Una selección sigue mandando siempre: eso lo resuelve quien llama.
+
+const BLANK_LINE = /^\s*$/
+const SLASH_LINE = /^\s*\/\s*$/
+// `BEGIN;` (Postgres), `BEGIN TRANSACTION`/`TRAN`/`WORK`/`TRY` y `DECLARE @x`
+// (SQL Server) NO abren un bloque: son sentencias sueltas. Tomarlos como
+// apertura mandaba desde ahí hasta el final del archivo.
+const PLSQL_OPENER =
+    /^\s*(?:DECLARE\b(?!\s*@)|BEGIN\b(?!\s*;|\s+(?:TRAN|TRANSACTION|WORK|TRY|CATCH|DISTRIBUTED)\b)|CREATE\s+(?:OR\s+REPLACE\s+)?(?:(?:NON)?EDITIONABLE\s+)?(?:PROCEDURE|FUNCTION|PACKAGE|TRIGGER|TYPE)\b)/i
+// El END que cierra un bloque de nivel superior: en columna 0. Los END de
+// bloques anidados, IF y LOOP van sangrados en cualquier script legible.
+const TOP_LEVEL_END = /^END\b[^;]*;\s*$/i
+
+export function sqlTargetAt(doc: string, pos: number): StatementSpan {
+    const lines = doc.split('\n')
+    const starts: number[] = []
+    let acc = 0
+    for (const l of lines) {
+        starts.push(acc)
+        acc += l.length + 1
+    }
+    const lineEnd = (i: number) => starts[i] + lines[i].length
+    const isGap = (i: number) => BLANK_LINE.test(lines[i]) || SLASH_LINE.test(lines[i])
+
+    let cur = 0
+    while (cur + 1 < lines.length && starts[cur + 1] <= pos) cur++
+
+    // 3. Renglón vacío: la sentencia de arriba; si no hay, la de abajo.
+    let at = pos
+    if (isGap(cur)) {
+        let k = cur - 1
+        while (k >= 0 && isGap(k)) k--
+        if (k >= 0) {
+            cur = k
+            at = lineEnd(k)
+        } else {
+            k = cur + 1
+            while (k < lines.length && isGap(k)) k++
+            if (k >= lines.length) return {text: '', from: pos, to: pos}
+            cur = k
+            at = starts[k]
+        }
+    }
+
+    // 1. ¿Dentro de un bloque PL/SQL? Se sube hasta un `/` o el END de un
+    // bloque anterior, quedándose con la apertura más alta encontrada (un
+    // BEGIN dentro de un DECLARE pertenece al DECLARE).
+    let opener = -1
+    for (let i = cur; i >= 0; i--) {
+        if (i < cur && (SLASH_LINE.test(lines[i]) || TOP_LEVEL_END.test(lines[i]))) break
+        if (PLSQL_OPENER.test(lines[i])) opener = i
+    }
+    if (opener >= 0) {
+        // Sin terminador (`/` o `END;` de columna 0) no es un bloque que se
+        // pueda delimitar: se cae al párrafo en vez de mandar hasta el final.
+        let end = -1
+        for (let i = cur; i < lines.length; i++) {
+            if (SLASH_LINE.test(lines[i])) {
+                end = i - 1
+                break
+            }
+            if (TOP_LEVEL_END.test(lines[i])) {
+                end = i
+                break
+            }
+        }
+        if (end >= 0) return trimSpan(doc, starts[opener], lineEnd(Math.max(end, opener)))
+    }
+
+    // 2. Tramo entre `;`, recortado al párrafo.
+    let paraFrom = cur
+    while (paraFrom > 0 && !isGap(paraFrom - 1)) paraFrom--
+    let paraTo = cur
+    while (paraTo + 1 < lines.length && !isGap(paraTo + 1)) paraTo++
+
+    const span = statementAt(doc, at)
+    let from = Math.max(span.from, starts[paraFrom])
+    let to = Math.min(span.to, lineEnd(paraTo))
+    if (from >= to) {
+        from = starts[paraFrom]
+        to = lineEnd(paraTo)
+    }
+    return trimSpan(doc, from, to)
+}
+
+function trimSpan(doc: string, from: number, to: number): StatementSpan {
+    while (from < to && /\s/.test(doc[from])) from++
+    while (to > from && /\s/.test(doc[to - 1])) to--
+    return {text: doc.slice(from, to), from, to}
+}

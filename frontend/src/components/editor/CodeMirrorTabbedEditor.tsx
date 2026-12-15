@@ -1,5 +1,5 @@
 import {useEffect, useRef, type MutableRefObject} from 'react'
-import {EditorState, Compartment, type Extension, type TransactionSpec} from '@codemirror/state'
+import {EditorState, Compartment, Prec, EditorSelection, type Extension, type TransactionSpec} from '@codemirror/state'
 import {EditorView, keymap} from '@codemirror/view'
 import {indentWithTab} from '@codemirror/commands'
 import {search} from '@codemirror/search'
@@ -15,7 +15,37 @@ import {mongosh} from '../../codemirror/mongoLanguage'
 import {lintExtension} from '../../codemirror/lintAdapter'
 import {resolveEditorTheme} from '../../codemirror/themes'
 import type {Theme} from '../../hooks/useTheme'
-import {execTimeField, execTimeTheme} from '../../codemirror/execTimeMarks'
+import {execFlashField, execFlashTheme, execTimeField, execTimeTheme} from '../../codemirror/execTimeMarks'
+
+// Comandos del editor SQL que resuelve el Workspace (ejecutar, guardar…).
+// Viven en el keymap del PROPIO editor, con precedencia máxima, y no solo en
+// el listener global de la ventana: CodeMirror trae `Mod-Enter` =
+// insertBlankLine, que corría ANTES que el atajo de la app. Cada Ctrl+Enter
+// metía un renglón vacío (empujando la marca de tiempo hacia abajo, que es la
+// acumulación que se veía) y, según el orden de eventos del webview — en
+// Windows, WebView2 —, movía el cursor a ese renglón vacío antes de leer qué
+// ejecutar, así que el atajo «no hacía nada». `Mod` es Ctrl en Windows/Linux y
+// Cmd en macOS: el mismo binding vale para los dos.
+export type EditorCommand = 'run' | 'runAll' | 'save' | 'assistant' | 'explain' | 'cancel'
+
+// Mayúsculas/minúsculas de la selección (o de la palabra bajo el cursor):
+// si todo está en mayúsculas pasa a minúsculas, si no, a mayúsculas.
+function toggleCase(view: EditorView): boolean {
+    const {state} = view
+    const changes = state.changeByRange((range) => {
+        let {from, to} = range
+        if (range.empty) {
+            const word = state.wordAt(range.head)
+            if (!word) return {range}
+            ;({from, to} = word)
+        }
+        const text = state.sliceDoc(from, to)
+        const next = text === text.toUpperCase() ? text.toLowerCase() : text.toUpperCase()
+        return {changes: {from, to, insert: next}, range: range.empty ? range : EditorSelection.range(from, to)}
+    })
+    view.dispatch(changes, {userEvent: 'input.case'})
+    return true
+}
 
 // TabbedEditorApi deja escribir en el estado de UNA pestaña aunque no sea la
 // que se ve. Lo necesita lo que llega de forma asíncrona y pertenece a una
@@ -79,6 +109,8 @@ interface CodeMirrorTabbedEditorProps {
     // Ctrl/Cmd+clic sobre una tabla o un procedimiento: abre su DDL.
     onOpenObject?: (ref: SchemaObjectRef) => void
     apiRef?: MutableRefObject<TabbedEditorApi | null>
+    // Devuelve true si tomó el comando; false deja que la tecla siga su curso.
+    onCommand?: (cmd: EditorCommand) => boolean
 }
 
 // One shared CodeMirror EditorView for the whole workspace, with one
@@ -106,6 +138,7 @@ export default function CodeMirrorTabbedEditor({
     appearance,
     onOpenObject,
     apiRef,
+    onCommand,
 }: CodeMirrorTabbedEditorProps) {
     const containerRef = useRef<HTMLDivElement>(null)
     const viewRef = useRef<EditorView | null>(null)
@@ -119,6 +152,20 @@ export default function CodeMirrorTabbedEditor({
     const onOpenObjectRef = useRef(onOpenObject)
     onOpenObjectRef.current = onOpenObject
     const openObject = (ref: SchemaObjectRef) => onOpenObjectRef.current?.(ref)
+    const onCommandRef = useRef(onCommand)
+    onCommandRef.current = onCommand
+    const command = (cmd: EditorCommand) => () => onCommandRef.current?.(cmd) ?? false
+    const sqlKeys = Prec.highest(
+        keymap.of([
+            {key: 'Mod-Enter', run: command('run'), preventDefault: true},
+            {key: 'Shift-Mod-Enter', run: command('runAll'), preventDefault: true},
+            {key: 'Mod-s', run: command('save'), preventDefault: true},
+            {key: 'Mod-i', run: command('assistant')},
+            {key: 'Shift-Mod-e', run: command('explain'), preventDefault: true},
+            {key: 'Shift-Mod-Backspace', run: command('cancel'), preventDefault: true},
+            {key: 'Shift-Mod-u', run: toggleCase, preventDefault: true},
+        ]),
+    )
 
     // Colores + apariencia, que es lo que va adentro del compartment.
     function lookExtensions(): Extension {
@@ -134,9 +181,12 @@ export default function CodeMirrorTabbedEditor({
                 // queda junto a la barra del editor y no al borde que da a la
                 // grilla de resultados.
                 search({top: true}),
+                sqlKeys,
                 keymap.of([indentWithTab]),
                 execTimeField,
                 execTimeTheme,
+                execFlashField,
+                execFlashTheme,
                 languageCompartment.of(languageExtensions(tab.language, dbType, connId, schemaMetadata, openObject)),
                 themeCompartment.of(theme),
                 EditorView.updateListener.of((update) => {

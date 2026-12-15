@@ -301,7 +301,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:600}
 <div class="topbar">
   <button class="iconbtn" id="menubtn" aria-label="Open the index">☰</button>
   <a class="brand" href="#introduccion"><img class="mark" src="docs/logo.png" width="28" height="28" alt=""> mini-tools</a>
-  <span class="ver" title="This documentation describes version 2.10.8. Everything here exists in that binary.">2.10.8 · Help</span>
+  <span class="ver" title="This documentation describes version 2.10.9. Everything here exists in that binary.">2.10.9 · Help</span>
   <div class="spacer"></div>
   <div class="search">
     <input id="q" type="search" placeholder="Search the help…" autocomplete="off" spellcheck="false" aria-label="Search the help">
@@ -731,7 +731,7 @@ BEGIN
 
   <h2 id="bases-consultas--ejecutar">Run</h2>
   <ul>
-    <li><kbd>⌘↵</kbd> / <kbd>Ctrl+↵</kbd> runs <strong>the selection</strong>, or the statement under the cursor if nothing is selected.</li>
+    <li><kbd>⌘↵</kbd> / <kbd>Ctrl+↵</kbd> runs <strong>the selection</strong> or, with nothing selected, the <strong>whole statement</strong> under the cursor —even if it spans several lines and has no <code>;</code>—. A statement ends at a <code>;</code> or a blank line; a PL/SQL block (<code>DECLARE</code>, <code>BEGIN</code>, <code>CREATE PROCEDURE</code>…) goes whole up to its <code>/</code> or its <code>END;</code>. With the cursor on a blank line the one above runs, and the chosen text flashes for a moment so you can see what was sent.</li>
     <li><strong>Block</strong> (<kbd>Ctrl+Shift+↵</kbd>) runs a complete PL/SQL block, with <code>DBMS_OUTPUT</code> captured.</li>
     <li>Results arrive <strong>live</strong>, statement by statement, and can be <strong>cancelled on the fly</strong>. Each statement run from the editor leaves a small mark at the end of
     its line —<em>412 ms · 500 rows</em>, <em>error</em> or <em>cancelled</em>— with the time and the detail in its
@@ -3220,11 +3220,16 @@ If a session older than an hour shows up, report it in [[On-call · who to call]
   <p class="lead">One check per session, a discreet notice, and the click downloads the file for your system.</p>
 
   <h2 id="ajustes-actualizaciones--como">How it works</h2>
-  <p>On startup, the app asks GitHub <strong>once</strong> whether there's a release newer than the binary you're
+  <p>On startup —and then <strong>every 6 hours</strong> while the app stays open— the app asks GitHub whether there's a release newer than the binary you're
   running. If there is, a notice appears at the bottom of the sidebar and the click <strong>downloads the file for
   your system directly</strong> —the <code>.dmg</code> on macOS, the <code>.exe</code> on Windows—, without having
   to figure out which one it was among the release's attachments. The tooltip says which file it will download
   before you press it.</p>
+
+  <h2 id="ajustes-actualizaciones--buscar">Check for updates now</h2>
+  <p>In <strong>Settings</strong> (the gear at the bottom of the sidebar), the dialog's footer has
+  <strong>Check for updates</strong>: it asks right away and answers <em>You're up to date</em>, shows the download
+  link for the new version, or says it couldn't check (offline) so you can retry.</p>
 
   <h2 id="ajustes-actualizaciones--fallo">If there's no network</h2>
   <div class="note"><span class="lbl">It's never an error</span><p>If the check fails —no network, no permission,
@@ -3303,6 +3308,13 @@ If a session older than an hour shows up, report it in [[On-call · who to call]
     <tr><td><kbd>⌘V</kbd></td><td>Paste an image into a note, or an image or file into the chat (<a href="#ia-adjuntos">attachments</a>)</td></tr>
     <tr><td><kbd>Ctrl+Space</kbd> · <kbd>⌥Space</kbd> · <kbd>⇧⌘Space</kbd> / <kbd>Ctrl+Shift+Space</kbd> · <kbd>⌥/</kbd> / <kbd>Alt+/</kbd></td><td>Force autocomplete, even where it doesn't open on its own</td></tr>
     <tr><td><kbd>⌥⌘L</kbd> / <kbd>Ctrl+Alt+L</kbd></td><td>Format the selection or the whole file</td></tr>
+    <tr><td><kbd>⇧⌘E</kbd> / <kbd>Ctrl+Shift+E</kbd></td><td>Explain the statement under the cursor (or the selection) without running it</td></tr>
+    <tr><td><kbd>⇧⌘⌫</kbd> / <kbd>Ctrl+Shift+Backspace</kbd></td><td>Cancel the query running in the tab</td></tr>
+    <tr><td><kbd>⇧⌘U</kbd> / <kbd>Ctrl+Shift+U</kbd></td><td>Switch the selection (or the word under the cursor) to UPPER or lower case</td></tr>
+    <tr><td><kbd>⌘/</kbd> / <kbd>Ctrl+/</kbd></td><td>Comment or uncomment the selected lines</td></tr>
+    <tr><td><kbd>⌥↑</kbd>/<kbd>⌥↓</kbd> / <kbd>Alt+↑</kbd>/<kbd>Alt+↓</kbd></td><td>Move the line (or selection) up or down; with <kbd>Shift</kbd>, duplicate it</td></tr>
+    <tr><td><kbd>⇧⌘K</kbd> / <kbd>Ctrl+Shift+K</kbd></td><td>Delete the line</td></tr>
+    <tr><td><kbd>⌘D</kbd> / <kbd>Ctrl+D</kbd></td><td>Add the next occurrence of the word to the selection (multi-cursor editing)</td></tr>
     <tr><td><kbd>⌘</kbd>+click / <kbd>Ctrl</kbd>+click</td><td>Open the DDL of the table or routine under the pointer</td></tr>
     <tr><td><kbd>Tab</kbd></td><td>Accept the grey suggestion, or jump to a shortcut's next placeholder</td></tr>
     <tr><td><kbd>F5</kbd></td><td>Refresh the active connection's catalog</td></tr>
@@ -3386,7 +3398,7 @@ If a session older than an hour shows up, report it in [[On-call · who to call]
 <div id="foot">
   <div class="pagenav" id="pagenav"></div>
   <p class="pagefoot"><strong>mini-tools</strong> — MIT. Go + Wails&nbsp;v2 + React. Documentation for
-  v2.10.8; this page doesn't make a single external request.
+  v2.10.9; this page doesn't make a single external request.
   <a href="https://github.com/rafael180496/mini-tools">Source</a> ·
   <a href="https://github.com/rafael180496/mini-tools/releases">Downloads</a> ·
   <a href="https://github.com/rafael180496/mini-tools/blob/main/CHANGELOG.md">Changelog</a> ·

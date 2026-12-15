@@ -80,9 +80,9 @@ const en: Messages<typeof es> = {
         runAll: 'Run ALL statements in the editor in order, one by one (Ctrl+Shift+Enter)',
         cancelDisabled: 'Cancel: disabled, no query is running in this tab',
         interruptMany: (n) => `Interrupt the ${n} runs in this tab. Doesn't touch what the other tabs are running.`,
-        interruptOne: "Interrupt the query running in this tab. Doesn't touch what the other tabs are running.",
+        interruptOne: "Interrupt the query running in this tab (Ctrl+Shift+Backspace). Doesn't touch what the other tabs are running.",
         explain:
-            'Explain: shows the execution plan WITHOUT running anything. Explains the selection; with no selection, the statement under the cursor — not the whole file',
+            'Explain: shows the execution plan WITHOUT running anything. Explains the selection; with no selection, the statement under the cursor — not the whole file (Ctrl+Shift+E)',
         explainAnalyze:
             'Explain Analyze — actually RUNS the query against the database and shows the plan with real rows and timings. Runs the selection; with no selection, the statement under the cursor. If it modifies data it asks for confirmation and runs inside a transaction that is rolled back',
         format: 'Format SQL (Ctrl+Alt+L · ⌥⌘L): lays out and indents the selection or, with no selection, the whole file. It only changes whitespace and keyword case; PL/SQL blocks and DDL are left as they are',

@@ -86,6 +86,9 @@ function wordEnd(view: EditorView, from: number): number {
     return from + (m ? m[0].length : 0)
 }
 
+const CHAINING_KEYWORDS =
+    /^(?:FROM|JOIN|INNER JOIN|LEFT JOIN|RIGHT JOIN|FULL JOIN|LEFT OUTER JOIN|RIGHT OUTER JOIN|CROSS JOIN|WHERE|AND|OR|ON|SELECT|SET|INTO|UPDATE|HAVING|GROUP BY|ORDER BY|DELETE FROM|INSERT INTO|SELECT DISTINCT)$/i
+
 function toCompletion(item: sqlintel.Item, connId: string): Completion {
     const base: Completion = {
         label: item.l,
@@ -103,6 +106,23 @@ function toCompletion(item: sqlintel.Item, connId: string): Completion {
     }
 
     const apply = item.a
+    // Una palabra de cláusula (FROM, JOIN, WHERE…) siempre va seguida de algo
+    // que el motor sabe sugerir: se acepta con su espacio y se vuelve a abrir
+    // el popup, sin obligar a tipear el espacio y esperar.
+    if (!apply && item.k === 'keyword' && CHAINING_KEYWORDS.test(item.l)) {
+        return {
+            ...base,
+            apply: (view, completion, from, to) => {
+                const end = replacing ? wordEnd(view, to) : to
+                const spaced = view.state.sliceDoc(end, end + 1) === ' '
+                const insert = spaced ? item.l : item.l + ' '
+                view.dispatch({changes: {from, to: end, insert}, selection: {anchor: from + insert.length + (spaced ? 1 : 0)}})
+                window.setTimeout(() => {
+                    if (view.dom.isConnected) startCompletion(view)
+                }, 0)
+            },
+        }
+    }
     if (!apply) {
         return {
             ...base,
@@ -217,7 +237,7 @@ export function sqlIntelCompletionSource(connId: string, dbType: string | null |
         // un valor o una palabra clave, y esperar al Ctrl-Espacio era lo que
         // hacía sentir al editor poco predictivo.
         const autoOpen =
-            /(?:\b(?:from|join|where|on|select|set|by|having|and|or|like|in|into|update|case|when|then|else|not|exists|between|is|using|table|returning|distinct)\s+|[,(]\s*|=>\s*|(?:<>|!=|<=|>=|[=<>])\s*)$/i.test(
+            /(?:\b(?:from|join|where|on|select|set|by|having|and|or|like|in|into|update|case|when|then|else|not|exists|between|is|using|table|returning|distinct|values|with|desc|describe)\s+|[,(]\s*|=>\s*|(?:<>|!=|<=|>=|[=<>])\s*)$/i.test(
                 before,
             )
         // "WHERE col |", "AND t.col |", "ORDER BY col |": después de un

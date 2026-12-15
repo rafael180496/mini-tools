@@ -438,6 +438,11 @@ export default {
         },
     },
     footer: {
+        checkUpdate: 'Buscar actualizaciones',
+        checkUpdateTitle: 'Consulta ahora en GitHub si salió una versión nueva de mini-tools. La app ya lo revisa sola al abrir y cada 6 horas; si hay una, aparece acá el enlace para descargarla',
+        checkingUpdate: 'Buscando…',
+        upToDate: 'Estás al día',
+        checkFailed: 'No se pudo consultar (¿sin conexión?) — clic para reintentar',
         updateDownload: (p: {latest: string; current: string; file: string}) =>
             `Hay una versión nueva disponible (v${p.latest}, la tuya es v${p.current}) — clic para descargar ${p.file}`,
         updatePage: (p: {latest: string; current: string}) =>

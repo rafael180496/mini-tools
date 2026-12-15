@@ -59,6 +59,18 @@ export const execTimeField = StateField.define<DecorationSet>({
     create: () => Decoration.none,
     update(deco, tr) {
         deco = deco.map(tr.changes)
+        // Editar un renglón marcado borra su marca: el tiempo era de OTRO
+        // texto. Además, sin esto un Enter al final del renglón empujaba la
+        // marca al renglón nuevo (el widget va con side 1) y la siguiente
+        // ejecución dejaba otra arriba: las marcas se apilaban hacia abajo.
+        if (tr.docChanged && deco.size > 0) {
+            const doc = tr.state.doc
+            tr.changes.iterChangedRanges((_fa, _ta, fromB, toB) => {
+                const from = doc.lineAt(Math.min(fromB, doc.length)).from
+                const to = doc.lineAt(Math.min(toB, doc.length)).to
+                deco = deco.update({filterFrom: from, filterTo: to, filter: () => false})
+            })
+        }
         for (const e of tr.effects) {
             if (e.is(clearMarks)) {
                 deco = Decoration.none
@@ -128,6 +140,59 @@ export function execMarkSpec(state: EditorState, sqlText: string, origin: number
     if (at < 0) at = doc.indexOf(needle)
     if (at < 0) return null
     return {effects: addMark.of({pos: at + needle.length, mark})}
+}
+
+// --- Resaltado breve de lo que se manda a ejecutar -------------------------
+//
+// Ctrl/Cmd+Enter sin selección decide solo qué sentencia correr. Un destello
+// de medio segundo sobre ese tramo deja ver QUÉ se eligió, antes de que llegue
+// el resultado — la confirmación visual que da DataGrip.
+
+const setFlash = StateEffect.define<{from: number; to: number} | null>()
+
+export const execFlashField = StateField.define<DecorationSet>({
+    create: () => Decoration.none,
+    update(deco, tr) {
+        deco = deco.map(tr.changes)
+        for (const e of tr.effects) {
+            if (e.is(setFlash)) {
+                deco =
+                    e.value && e.value.to > e.value.from
+                        ? Decoration.set([Decoration.mark({class: 'cm-execflash'}).range(e.value.from, e.value.to)])
+                        : Decoration.none
+            }
+        }
+        return deco
+    },
+    provide: (f) => EditorView.decorations.from(f),
+})
+
+export const execFlashTheme = EditorView.baseTheme({
+    '.cm-execflash': {
+        backgroundColor: 'color-mix(in srgb, var(--color-primary) 22%, transparent)',
+        borderRadius: '2px',
+        transition: 'background-color 0.4s ease-out',
+    },
+})
+
+const flashTimers = new WeakMap<EditorView, number>()
+
+export function flashExecRange(view: EditorView, from: number, to: number) {
+    // Si el estado no tiene el campo (otro editor), no hay nada que hacer.
+    if (view.state.field(execFlashField, false) === undefined) return
+    view.dispatch({effects: setFlash.of({from, to})})
+    // Un solo temporizador por vista: un segundo destello reinicia el plazo.
+    const prev = flashTimers.get(view)
+    if (prev !== undefined) window.clearTimeout(prev)
+    flashTimers.set(
+        view,
+        window.setTimeout(() => {
+            flashTimers.delete(view)
+            // La vista pudo destruirse (pestaña cerrada) o cambiar de estado.
+            if (!view.dom.isConnected || view.state.field(execFlashField, false) === undefined) return
+            view.dispatch({effects: setFlash.of(null)})
+        }, 550),
+    )
 }
 
 export function clearExecMarksSpec(): TransactionSpec {

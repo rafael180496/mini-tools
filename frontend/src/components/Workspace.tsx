@@ -18,8 +18,8 @@ import RedisResultView, {RedisCommandResult} from './results/RedisResultView'
 import MongoResultView, {MongoCommandResult} from './results/MongoResultView'
 import EditorTabs, {EditorTab, TabLanguage, type AgentTabStatus, type AiPaneOpenRequest} from './editor/EditorTabs'
 import {formatSqlInView} from '../codemirror/sqlFormat'
-import {execMarkSpec, type ExecMark} from '../codemirror/execTimeMarks'
-import CodeMirrorTabbedEditor, {type TabbedEditorApi} from './editor/CodeMirrorTabbedEditor'
+import {execMarkSpec, flashExecRange, type ExecMark} from '../codemirror/execTimeMarks'
+import CodeMirrorTabbedEditor, {type EditorCommand, type TabbedEditorApi} from './editor/CodeMirrorTabbedEditor'
 import NlPromptBar from './editor/NlPromptBar'
 import NotesTree from './notes/NotesTree'
 import NoteEditorTab from './notes/NoteEditorTab'
@@ -130,7 +130,7 @@ import type {UtilityId} from './utilities/utilities'
 import type {DockerSection} from './utilities/docker/sections'
 import {DEFAULT_EDITOR_APPEARANCE, editorAppearanceFromSettings, type EditorAppearance} from '../codemirror/editorAppearance'
 import type {EditorView} from '@codemirror/view'
-import {statementAt} from '../lib/sqlStatementAt'
+import {sqlTargetAt} from '../lib/sqlStatementAt'
 import {lintSQL} from '../lib/linter'
 import {inspectSQL} from '../lib/sqlProductionGuard'
 import {lintRedisCommands} from '../lib/redisLinter'
@@ -411,6 +411,8 @@ interface WorkspaceProps {
     // instead of checked here because Workspace unmounts on every lock, so
     // "check once" only means once per process if it lives in App.tsx.
     updateInfo: updatecheck.Info | null
+    // Vuelve a consultar GitHub ya (botón de Configuración).
+    onRecheckUpdate?: () => Promise<updatecheck.Info | null>
     // Tamaño de letra de la interfaz, en porcentaje. Vive en App.tsx (ver
     // useUIFontScale) para que valga también en la pantalla de desbloqueo;
     // acá solo baja hasta el diálogo de Configuración, que es donde se elige.
@@ -474,6 +476,7 @@ export default function Workspace({
     onToggleTheme,
     onLocked,
     updateInfo,
+    onRecheckUpdate,
     uiFontScale,
     onChangeUIFontScale,
     adeMode = 'work',
@@ -2528,14 +2531,58 @@ export default function Workspace({
         if (!view) return
         const {from, to, empty} = view.state.selection.main
 
-        let text = ''
-        if (!empty) {
-            text = view.state.sliceDoc(from, to)
-        } else {
-            text = view.state.doc.lineAt(from).text
+        // Sin selección se corre la SENTENCIA bajo el cursor, no el renglón:
+        // una consulta escrita en dos renglones mandaba solo `FROM tabla` y
+        // Oracle contestaba ORA-00900. Ver sqlTargetAt.
+        // Redis y Mongo siguen por renglón: ahí cada renglón es un comando y un
+        // párrafo son varios, que no se quieren mandar juntos.
+        const lineMode = activeTabConnection?.dbType === 'redis' || activeTabConnection?.dbType === 'mongodb'
+        const line = view.state.doc.lineAt(from)
+        const target = !empty
+            ? {text: view.state.sliceDoc(from, to), from, to}
+            : lineMode
+              ? {text: line.text, from: line.from, to: line.to}
+              : sqlTargetAt(view.state.doc.toString(), from)
+        if (!target.text.trim()) return
+        if (empty) flashExecRange(view, target.from, target.to)
+        runOriginRef.current = {tabId: activeTabId, from: target.from}
+        confirmAndRun(target.text)
+    }
+
+    // Atajos que el editor resuelve en su propio keymap (ver EditorCommand en
+    // CodeMirrorTabbedEditor). Devolver false deja la tecla al editor.
+    function handleEditorCommand(cmd: EditorCommand): boolean {
+        const kind = tabsRef.current.find((t) => t.id === activeTabIdRef.current)?.kind
+        if (kind !== 'editor' && kind !== 'remote-file') return cmd === 'run' || cmd === 'runAll'
+        if (cmd === 'save') {
+            void saveActiveTab()
+            return true
         }
-        runOriginRef.current = {tabId: activeTabId, from: empty ? view.state.doc.lineAt(from).from : from}
-        confirmAndRun(text)
+        // Un archivo remoto solo se guarda. Ejecutar se «toma» igual sin hacer
+        // nada: devolver false dejaría pasar el Mod-Enter de CodeMirror, que
+        // mete un renglón vacío en el archivo.
+        if (kind === 'remote-file') return cmd === 'run' || cmd === 'runAll'
+        switch (cmd) {
+            case 'run':
+                runSelectionOrLine()
+                return true
+            case 'runAll':
+                runFullScript()
+                return true
+            case 'assistant':
+                if (!activeTabConnection) return false
+                setNlBar({})
+                return true
+            case 'explain':
+                if (!activeTabConnection || !isSqlActive) return false
+                void runExplain(false)
+                return true
+            case 'cancel':
+                if (!running) return false
+                cancelQuery()
+                return true
+        }
+        return false
     }
 
     function runFullScript() {
@@ -2560,7 +2607,7 @@ export default function Workspace({
         if (!view) return full
         const {from, to, empty} = view.state.selection.main
         if (!empty) return view.state.sliceDoc(from, to)
-        return statementAt(view.state.doc.toString(), from).text.trim() || full
+        return sqlTargetAt(view.state.doc.toString(), from).text.trim() || full
     }
 
     async function runExplain(analyze: boolean) {
@@ -3581,6 +3628,10 @@ export default function Workspace({
             const kind = tabsRef.current.find((t) => t.id === activeTabIdRef.current)?.kind
             const onEditor = kind === 'editor' || kind === 'remote-file'
             if ((e.metaKey || e.ctrlKey) && !e.altKey && ['enter', 's', 'i'].includes(e.key.toLowerCase())) {
+                // Con el foco en el editor, el keymap de CodeMirror ya lo
+                // resolvió (onCommand) y marcó el evento: correrlo acá otra
+                // vez ejecutaría la consulta dos veces.
+                if (e.defaultPrevented) return
                 if (!onEditor) return
                 // Un archivo remoto no tiene conexión ni SQL que correr:
                 // solo se guarda.
@@ -4753,6 +4804,7 @@ export default function Workspace({
                         appearance={editorAppearance}
                         appTheme={theme}
                         apiRef={editorApiRef}
+                        onCommand={handleEditorCommand}
                         onOpenObject={(ref) => {
                             if (activeTabConnection) setDdlViewer({connId: activeTabConnection.id, ...ref})
                         }}
@@ -5510,6 +5562,7 @@ export default function Workspace({
                         autoSaveIntervalSeconds={autoSaveIntervalSeconds}
                         onChangeAutoSaveInterval={changeAutoSaveInterval}
                         updateInfo={updateInfo}
+                        onRecheckUpdate={onRecheckUpdate}
                         onOpenRepo={openRepo}
                         onClose={() => {
                             setShowSettingsDialog(false)

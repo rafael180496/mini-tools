@@ -1,6 +1,6 @@
 # mini-tools
 
-![Versión](https://img.shields.io/badge/versi%C3%B3n-2.10.8-6750A4)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-2.10.9-6750A4)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Go](https://img.shields.io/badge/go-1.26-00ADD8)
 ![Wails](https://img.shields.io/badge/wails-v2-DF0000)
@@ -749,8 +749,8 @@ demora nada.
 
 | Plataforma | Archivo | Notas |
 |---|---|---|
-| macOS (Apple Silicon) | **[⬇ mini-tools-v2.10.8.dmg](https://github.com/rafael180496/mini-tools/releases/download/v2.10.8/mini-tools-v2.10.8.dmg)** | Sin firmar — Gatekeeper avisa "desarrollador no identificado", ver [workaround](#distribución--empaquetado-macos) |
-| Windows (x86-64) | **[⬇ mini-tools-v2.10.8-windows-amd64.exe](https://github.com/rafael180496/mini-tools/releases/download/v2.10.8/mini-tools-v2.10.8-windows-amd64.exe)** | Portable, sin instalador, sin firmar — SmartScreen avisa, ver [workaround](#distribución--empaquetado-windows). **2.10.8 sin verificar en una Windows real** (la 2.10.3 sí se probó en Windows 10 y 11), ver [detalle](releases/windows/README.md). |
+| macOS (Apple Silicon) | **[⬇ mini-tools-v2.10.9.dmg](https://github.com/rafael180496/mini-tools/releases/download/v2.10.9/mini-tools-v2.10.9.dmg)** | Sin firmar — Gatekeeper avisa "desarrollador no identificado", ver [workaround](#distribución--empaquetado-macos) |
+| Windows (x86-64) | **[⬇ mini-tools-v2.10.9-windows-amd64.exe](https://github.com/rafael180496/mini-tools/releases/download/v2.10.9/mini-tools-v2.10.9-windows-amd64.exe)** | Portable, sin instalador, sin firmar — SmartScreen avisa, ver [workaround](#distribución--empaquetado-windows). **2.10.9 sin verificar en una Windows real** (la 2.10.3 sí se probó en Windows 10 y 11), ver [detalle](releases/windows/README.md). |
 
 Los binarios se publican como assets del [GitHub Release](https://github.com/rafael180496/mini-tools/releases) de cada versión, no dentro del repositorio. Checksums, detalle de compatibilidad e instrucciones paso a paso en [releases/macos/README.md](releases/macos/README.md) y [releases/windows/README.md](releases/windows/README.md).
 
@@ -989,11 +989,11 @@ El `.dmg` resultante **no está firmado** (sin Apple Developer ID ni notarizaci�
 
 | Campo | Valor |
 |---|---|
-| Versión | 2.10.8 |
+| Versión | 2.10.9 |
 | Plataforma | macOS — **Apple Silicon (`arm64`) únicamente**, no corre en Mac Intel ni vía Rosetta |
 | Compatible desde | macOS 11 (Big Sur) en la práctica — es la primera versión de macOS con hardware Apple Silicon; el `Info.plist` de Wails declara `10.13.0` por plantilla genérica (heredada de cuando también soportaba Intel), no es una garantía real |
-| Archivo | **[⬇ Descargar mini-tools-v2.10.8.dmg](https://github.com/rafael180496/mini-tools/releases/download/v2.10.8/mini-tools-v2.10.8.dmg)** |
-| SHA-256 | `5eb4c428a2a982208c3eb0beffc89a37dd425ceb8eed55f4d9e05534bf42975b` |
+| Archivo | **[⬇ Descargar mini-tools-v2.10.9.dmg](https://github.com/rafael180496/mini-tools/releases/download/v2.10.9/mini-tools-v2.10.9.dmg)** |
+| SHA-256 | `7e3a7bb460e87fdf6cfe9251080c50c5b39e5921f53e63499991e007a249bae2` |
 | Firma | Sin firmar (ver workaround de Gatekeeper arriba) |
 
 ## Distribución / Empaquetado Windows
@@ -1005,7 +1005,7 @@ El `.dmg` resultante **no está firmado** (sin Apple Developer ID ni notarizaci�
 
 Cross-compilado desde macOS/Linux con `wails build -platform windows/amd64` — ninguno de los conectores de base de datos usa CGO, así que no hace falta un toolchain de Windows. **Portable, sin instalador** (no arma NSIS) y **sin firma Authenticode** — SmartScreen va a avisar "Windows protegió su PC" al abrirlo; workaround: "Más información" → "Ejecutar de todas formas".
 
-> **2.10.8 todavía no se verificó en una Windows real** (la 2.10.3 se probó en Windows 10 y 11). Es un `.exe` cross-compilado desde macOS y sin firma Authenticode, así que SmartScreen igual avisa la primera vez. Detalle y qué conviene mirar en [releases/windows/README.md](releases/windows/README.md).
+> **2.10.9 todavía no se verificó en una Windows real** (la 2.10.3 se probó en Windows 10 y 11). Es un `.exe` cross-compilado desde macOS y sin firma Authenticode, así que SmartScreen igual avisa la primera vez. Detalle y qué conviene mirar en [releases/windows/README.md](releases/windows/README.md).
 
 `package-windows.sh` solo genera el `.exe` localmente — no crea releases ni sube nada a ningún lado, eso es manual.
 
@@ -1013,10 +1013,10 @@ Cross-compilado desde macOS/Linux con `wails build -platform windows/amd64` — 
 
 | Campo | Valor |
 |---|---|
-| Versión | 2.10.8 |
+| Versión | 2.10.9 |
 | Plataforma | Windows — **`amd64` (x86-64) únicamente**, cross-compilado desde macOS; **sin verificar en una Windows real** (la 2.10.3 se probó en Windows 10 y 11) |
-| Archivo | **[⬇ Descargar mini-tools-v2.10.8-windows-amd64.exe](https://github.com/rafael180496/mini-tools/releases/download/v2.10.8/mini-tools-v2.10.8-windows-amd64.exe)** |
-| SHA-256 | `bb3aacdf1adbfa2181918744bdac7c60bb0ed6fb910e8864f2ac7154617460b8` |
+| Archivo | **[⬇ Descargar mini-tools-v2.10.9-windows-amd64.exe](https://github.com/rafael180496/mini-tools/releases/download/v2.10.9/mini-tools-v2.10.9-windows-amd64.exe)** |
+| SHA-256 | `cf6b86382124d44ee2f282e156953ac795af1d27113bf2ee51b8cc17e299de8a` |
 | Firma | Sin firmar (SmartScreen va a avisar, ver workaround arriba) |
 
 Detalle completo, checksum de verificación e instrucciones de instalación paso a paso en [releases/windows/README.md](releases/windows/README.md).

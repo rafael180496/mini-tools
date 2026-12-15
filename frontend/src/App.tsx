@@ -10,6 +10,9 @@ import {useLayoutMode} from './hooks/useLayoutMode'
 import {loadLanguage} from './hooks/useLanguage'
 import {useT} from './i18n'
 
+// Cada cuánto se vuelve a preguntar por una versión nueva con la app abierta.
+const UPDATE_RECHECK_MS = 6 * 60 * 60 * 1000
+
 function App() {
     const [isInitialized, setIsInitialized] = useState<boolean | null>(null)
     const [unlocked, setUnlocked] = useState(false)
@@ -65,6 +68,27 @@ function App() {
         CheckForUpdate()
             .then(setUpdateInfo)
             .catch(() => {})
+        // La app suele quedar abierta días: sin repetir la consulta, un tag
+        // publicado después de abrirla no se avisaba hasta reiniciar.
+        const id = window.setInterval(() => {
+            CheckForUpdate()
+                .then(setUpdateInfo)
+                .catch(() => {})
+        }, UPDATE_RECHECK_MS)
+        return () => window.clearInterval(id)
+    }, [])
+
+    // El botón «Buscar actualizaciones» de Configuración: consulta ya, guarda
+    // el resultado (así el aviso de la barra lateral también se entera) y lo
+    // devuelve para que el diálogo diga «estás al día» o «no se pudo».
+    const recheckUpdate = useCallback(async (): Promise<updatecheck.Info | null> => {
+        try {
+            const info = await CheckForUpdate()
+            setUpdateInfo(info)
+            return info
+        } catch {
+            return null
+        }
     }, [])
 
     const adeTopBar: TitleBarAdeProps | undefined = unlocked
@@ -123,6 +147,7 @@ function App() {
                 setUnlocked(false)
             }}
             updateInfo={updateInfo}
+            onRecheckUpdate={recheckUpdate}
             uiFontScale={uiFontScale}
             onChangeUIFontScale={changeUIFontScale}
             adeMode={layout.mode}

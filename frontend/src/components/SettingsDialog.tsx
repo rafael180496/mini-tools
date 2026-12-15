@@ -77,6 +77,7 @@ interface SettingsDialogProps {
     uiFontScale: number
     onChangeUIFontScale: (pct: number) => void
     updateInfo: updatecheck.Info | null
+    onRecheckUpdate?: () => Promise<updatecheck.Info | null>
     onOpenRepo: () => void
     onClose: () => void
     // Sección con la que abre. Sirve para llegar directo a «IA» desde donde algo
@@ -138,11 +139,24 @@ export default function SettingsDialog({
     uiFontScale,
     onChangeUIFontScale,
     updateInfo,
+    onRecheckUpdate,
     onOpenRepo,
     onClose,
 }: SettingsDialogProps) {
     const t = useT()
     const st = t.settings
+    // Resultado del botón «Buscar actualizaciones». Si encuentra una versión
+    // nueva, updateInfo cambia y el pie muestra el enlace de descarga en su
+    // lugar; acá solo hace falta distinguir «al día» de «no se pudo».
+    const [updateCheck, setUpdateCheck] = useState<'idle' | 'checking' | 'upToDate' | 'failed'>('idle')
+    async function recheck() {
+        if (!onRecheckUpdate) return
+        setUpdateCheck('checking')
+        const info = await onRecheckUpdate()
+        // Sin `latest` no se llegó a leer ninguna versión: offline o GitHub
+        // no contestó. Decirlo, en vez de un «al día» que sería mentira.
+        setUpdateCheck(!info || !info.latest ? 'failed' : info.available ? 'idle' : 'upToDate')
+    }
     const {hidden: hiddenModules, isVisible: isModuleVisible, visibleCount: visibleModulesCount, toggleModule: toggleSidebarModule, resetAll: resetSidebarModules, saveError: sidebarModulesSaveError} = useHiddenSidebarModules()
     const {lang, changeLanguage} = useLanguage()
 
@@ -908,6 +922,26 @@ export default function SettingsDialog({
                         <>
                             <Icon name="info" size={14} />
                             mini-tools {version ? `v${version}` : '—'}
+                        </>
+                    )}
+                    {onRecheckUpdate && !updateInfo?.available && (
+                        <>
+                            <span aria-hidden className="text-outline-variant">·</span>
+                            <button
+                                onClick={() => void recheck()}
+                                disabled={updateCheck === 'checking'}
+                                title={st.footer.checkUpdateTitle}
+                                className="flex items-center gap-1.5 hover:text-on-surface hover:underline disabled:opacity-60"
+                            >
+                                <Icon name={updateCheck === 'checking' ? 'progress_activity' : 'sync'} size={14} className={updateCheck === 'checking' ? 'animate-spin' : ''} />
+                                {updateCheck === 'checking'
+                                    ? st.footer.checkingUpdate
+                                    : updateCheck === 'upToDate'
+                                      ? st.footer.upToDate
+                                      : updateCheck === 'failed'
+                                        ? st.footer.checkFailed
+                                        : st.footer.checkUpdate}
+                            </button>
                         </>
                     )}
                     {/* La documentación también acá: Configuración es donde

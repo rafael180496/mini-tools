@@ -84,9 +84,9 @@ export default {
         runAll: 'Ejecutar TODOS los statements del editor en orden, uno por uno (Ctrl+Shift+Enter)',
         cancelDisabled: 'Cancelar: deshabilitado, no hay ninguna consulta corriendo en esta pestaña',
         interruptMany: (n: number) => `Interrumpir las ${n} corridas de esta pestaña. No toca lo que estén ejecutando las demás.`,
-        interruptOne: 'Interrumpir la consulta que está corriendo en esta pestaña. No toca lo que estén ejecutando las demás.',
+        interruptOne: 'Interrumpir la consulta que está corriendo en esta pestaña (Ctrl+Shift+Retroceso). No toca lo que estén ejecutando las demás.',
         explain:
-            'Explain: muestra el plan de ejecución SIN correr nada. Explica lo que tengas seleccionado; sin selección, la sentencia donde está el cursor — no el archivo entero',
+            'Explain: muestra el plan de ejecución SIN correr nada. Explica lo que tengas seleccionado; sin selección, la sentencia donde está el cursor — no el archivo entero (Ctrl+Shift+E)',
         explainAnalyze:
             'Explain Analyze — EJECUTA la consulta de verdad contra la base y muestra el plan con filas y tiempos reales. Corre lo seleccionado; sin selección, la sentencia donde está el cursor. Si modifica datos se pide confirmación y la ejecución va en una transacción que se revierte',
         format: 'Formatear SQL (Ctrl+Alt+L · ⌥⌘L): ordena en líneas e indenta lo seleccionado o, sin selección, el archivo entero. Solo cambia espacios y mayúsculas de las palabras clave; los bloques PL/SQL y el DDL quedan como están',

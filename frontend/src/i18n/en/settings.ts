@@ -436,6 +436,11 @@ const en: Messages<typeof es> = {
         },
     },
     footer: {
+        checkUpdate: 'Check for updates',
+        checkUpdateTitle: 'Asks GitHub right now whether a new mini-tools version is out. The app already checks on its own at startup and every 6 hours; if there is one, the download link shows up here',
+        checkingUpdate: 'Checking…',
+        upToDate: "You're up to date",
+        checkFailed: "Couldn't check (offline?) — click to retry",
         updateDownload: (p) => `A new version is available (v${p.latest}, yours is v${p.current}) — click to download ${p.file}`,
         updatePage: (p) => `A new version is available (v${p.latest}, yours is v${p.current}) — click to open its download page`,
         updateAvailable: (p) => `mini-tools v${p.current} · New version v${p.latest} available`,

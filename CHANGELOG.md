@@ -4,8 +4,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [2.10.9] - 2026-12-15
+
 ### Agregado
 
+- **Más atajos en el editor SQL.** `Ctrl/⌘+Shift+E` hace Explain de la sentencia bajo el cursor, `Ctrl/⌘+Shift+Retroceso` cancela la consulta en curso y `Ctrl/⌘+Shift+U` alterna MAYÚSCULAS/minúsculas de la selección o de la palabra; la ayuda ahora lista también los de edición que ya existían (comentar, mover y duplicar renglón, borrar renglón, multi-cursor).
+- **Botón «Buscar actualizaciones» en Configuración.** Consulta GitHub en el momento y dice si estás al día, muestra el enlace de descarga del `.dmg`/`.exe` nuevo o avisa que no se pudo consultar. Además, con la app abierta el chequeo automático se repite cada 6 horas: antes solo corría al arrancar, y un tag publicado después no se avisaba hasta reiniciar.
 - **Buscador instantáneo de ramas y tags en `ProjectExplorer → Git → Historial`.** Filtra en vivo ramas locales, remotas y tags (multi-palabra y sin acentos) auto-desplegando las secciones con coincidencias.
 - **Acciones directas de rama en el menú contextual del grafo de commits.** Al hacer clic derecho sobre un commit que tenga ramas locales o remotas (p. ej. `origin/mainTest`), ahora ofrece directamente **Checkout**, **Crear rama local**, **Merge en la rama actual** y **Rebase sobre la rama**, además de las acciones del commit.
 - **`Makefile` en la raíz del repositorio.** Centraliza todos los scripts de `scripts/` (`dev`, `rebuild`, `build`, `check`, `bindings`, `help-shots`, `bump-*`, `package`, etc.) con menú de ayuda en `make`.
@@ -13,6 +17,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ### Mejorado
 
+- **Autocompletado SQL más fluido.** Al aceptar una palabra de cláusula (`FROM`, `JOIN`, `WHERE`, `ON`, `SET`, `ORDER BY`…) se inserta con su espacio y el popup se vuelve a abrir solo con lo que sigue (tablas, columnas); también se abre solo después de `VALUES`, `WITH` y `DESC`.
+- **Dependencias al día.** Go 1.27.5 (directiva de `go.mod`), Wails 2.17.3, `modernc.org/sqlite` 1.64, `mongo-driver` 2.11, `go-redis` 9.24.1, `golang.org/x/crypto` 0.62 y el resto de módulos Go; en el frontend CodeMirror (`view` 6.44, `commands`, `search`, lenguajes y temas), Vite 8.4, `@tanstack/react-virtual` 3.15 y pnpm 11.29.1. Node sigue en 26 LTS (la última LTS).
 - **El panel Historial de la pestaña Git usa el mismo árbol de referencias que la barra lateral.** Las ramas, remotos, tags y stashes ya no son una lista plana aparte: se ven con carpetas por prefijo, la rama actual marcada, las ancladas arriba, los commits por delante y por detrás con color y los menús de clic derecho completos (merge, rebase, upstream, carpetas, remotos, tags y stashes). Se conservan la búsqueda de commits, «Solo mi trabajo», el filtro de ramas y tags y el clic que revela la rama en el grafo (doble clic para cambiar a ella).
 - **Sincronización automática del sidebar al tocar cualquier pestaña Git.** Al cambiar entre pestañas Git abiertas o volver a tocar la pestaña Git activa, el sidebar se ubica automáticamente en el `ProjectExplorer` de ese repositorio.
 - **Iconos adicionales de archivos.** Agregados íconos dedicados para `.gradle`, `gradlew` y `.properties`.
@@ -20,6 +26,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ### Corregido
 
+- **`Ctrl+Enter` ejecuta la sentencia completa bajo el cursor, no solo el renglón.** Una consulta escrita en dos renglones (`SELECT COUNT(*)` / `FROM tabla`) mandaba solo el renglón del cursor y Oracle contestaba `ORA-00900: invalid SQL statement`. Ahora se toma la sentencia entera —delimitada por `;` o por un renglón en blanco—, un bloque PL/SQL va completo hasta su `/` o su `END;`, y lo que se manda destella un instante. Explain usa la misma detección.
+- **Los atajos del editor SQL (`Ctrl+Enter`, `Ctrl+Shift+Enter`, `Ctrl+S`, `Ctrl+I`) funcionan en Windows 10 y 11.** El `Mod-Enter` propio de CodeMirror (insertar renglón en blanco) corría antes que el atajo de la app y, en WebView2, movía el cursor a un renglón vacío antes de leer qué ejecutar. Los atajos ahora viven en el keymap del editor con prioridad máxima (Ctrl en Windows/Linux, ⌘ en macOS) y ya no se ejecutan dos veces.
+- **Las marcas de tiempo de ejecución ya no se acumulan en renglones vacíos.** Cada ejecución insertaba un renglón en blanco que empujaba la marca anterior hacia abajo, y la nueva quedaba arriba; ahora no se inserta nada y editar un renglón marcado borra su marca (el tiempo era de otro texto).
 - **Superposición de «N commits cargados» sobre las ramas en el sidebar Git.** El pie del conteo de commits queda fijo fuera del área scrollable de `HistoryPanel`.
 - **Desborde horizontal en la sub-pestaña `Agentes` del sidebar.** Las tarjetas de consumo de tokens envuelven su cabecera con `flex-wrap` y el selector «Agente por defecto» usa ancho completo en modo embebido.
 - **Los hooks de git (husky, lefthook, pre-commit) encuentran `pnpm`, `node` y `npx` al commitear desde el módulo Git aunque la app se abra desde el Dock o el Finder.** Los comandos git (y los de Docker) usan el `PATH` del shell de login del usuario (nvm, volta, fnm, asdf, mise, Homebrew), resuelto una sola vez al arrancar; antes el commit fallaba con «pnpm: command not found» porque una app lanzada desde el Dock hereda un `PATH` mínimo.

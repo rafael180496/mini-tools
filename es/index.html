@@ -301,7 +301,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:600}
 <div class="topbar">
   <button class="iconbtn" id="menubtn" aria-label="Abrir el índice">☰</button>
   <a class="brand" href="#introduccion"><img class="mark" src="../docs/logo.png" width="28" height="28" alt=""> mini-tools</a>
-  <span class="ver" title="Esta documentación describe la versión 2.10.8. Lo que está acá existe en ese binario.">2.10.8 · Ayuda</span>
+  <span class="ver" title="Esta documentación describe la versión 2.10.9. Lo que está acá existe en ese binario.">2.10.9 · Ayuda</span>
   <div class="spacer"></div>
   <div class="search">
     <input id="q" type="search" placeholder="Buscar en la ayuda…" autocomplete="off" spellcheck="false" aria-label="Buscar en la ayuda">
@@ -732,7 +732,7 @@ BEGIN
 
   <h2 id="bases-consultas--ejecutar">Ejecutar</h2>
   <ul>
-    <li><kbd>⌘↵</kbd> / <kbd>Ctrl+↵</kbd> corre <strong>lo seleccionado</strong>, o la sentencia donde está el cursor si no hay selección.</li>
+    <li><kbd>⌘↵</kbd> / <kbd>Ctrl+↵</kbd> corre <strong>lo seleccionado</strong> o, sin selección, la <strong>sentencia completa</strong> donde está el cursor —aunque ocupe varios renglones y no termine en <code>;</code>—. Una sentencia termina en <code>;</code> o en un renglón en blanco; un bloque PL/SQL (<code>DECLARE</code>, <code>BEGIN</code>, <code>CREATE PROCEDURE</code>…) va entero hasta su <code>/</code> o su <code>END;</code>. Con el cursor en un renglón vacío se corre la de arriba, y lo elegido destella un instante para que se vea qué se mandó.</li>
     <li><strong>Bloque</strong> (<kbd>Ctrl+Shift+↵</kbd>) corre un bloque PL/SQL completo, con <code>DBMS_OUTPUT</code> capturado.</li>
     <li>Los resultados llegan <strong>en vivo</strong>, statement por statement, y se pueden <strong>cancelar en caliente</strong>. Cada sentencia ejecutada desde el editor deja una marca chica al
     final de su renglón —<em>412 ms · 500 filas</em>, <em>error</em> o <em>cancelada</em>— con la hora y el detalle en
@@ -3238,11 +3238,16 @@ Si aparece una sesión de más de una hora, avisar en [[Guardia · a quién llam
   <p class="lead">Una consulta por sesión, un aviso discreto, y el clic descarga el archivo de tu sistema.</p>
 
   <h2 id="ajustes-actualizaciones--como">Cómo funciona</h2>
-  <p>Al arrancar, la app le pregunta <strong>una vez</strong> a GitHub si hay un release más nuevo que el
+  <p>Al arrancar —y después <strong>cada 6 horas</strong> mientras la app siga abierta— la app le pregunta a GitHub si hay un release más nuevo que el
   binario que estás corriendo. Si lo hay, aparece un aviso en el pie de la barra lateral y el clic
   <strong>descarga directamente el archivo de tu sistema</strong> —el <code>.dmg</code> en macOS, el
   <code>.exe</code> en Windows—, sin pasar por buscar cuál era entre los adjuntos del release. El tooltip
   dice qué archivo va a bajar antes de que lo aprietes.</p>
+
+  <h2 id="ajustes-actualizaciones--buscar">Buscar actualizaciones ahora</h2>
+  <p>En <strong>Configuración</strong> (el engranaje del pie de la barra lateral), el pie del diálogo tiene
+  <strong>Buscar actualizaciones</strong>: consulta en el momento y contesta <em>Estás al día</em>, muestra el
+  enlace de descarga de la versión nueva, o dice que no se pudo consultar (sin conexión) para reintentar.</p>
 
   <h2 id="ajustes-actualizaciones--fallo">Si no hay red</h2>
   <div class="note"><span class="lbl">Nunca es un error</span><p>Si la consulta falla —sin red, sin
@@ -3321,6 +3326,13 @@ Si aparece una sesión de más de una hora, avisar en [[Guardia · a quién llam
     <tr><td><kbd>⌘V</kbd></td><td>Pegar una imagen dentro de una nota, o una imagen o un archivo en el chat (<a href="#ia-adjuntos">adjuntos</a>)</td></tr>
     <tr><td><kbd>Ctrl+Espacio</kbd> · <kbd>⌥Espacio</kbd> · <kbd>⇧⌘Espacio</kbd> / <kbd>Ctrl+Shift+Espacio</kbd> · <kbd>⌥/</kbd> / <kbd>Alt+/</kbd></td><td>Forzar el autocompletado, incluso donde no se abre solo</td></tr>
     <tr><td><kbd>⌥⌘L</kbd> / <kbd>Ctrl+Alt+L</kbd></td><td>Formatear lo seleccionado o el archivo entero</td></tr>
+    <tr><td><kbd>⇧⌘E</kbd> / <kbd>Ctrl+Shift+E</kbd></td><td>Explain de la sentencia bajo el cursor (o de lo seleccionado), sin ejecutarla</td></tr>
+    <tr><td><kbd>⇧⌘⌫</kbd> / <kbd>Ctrl+Shift+Retroceso</kbd></td><td>Cancelar la consulta que corre en la pestaña</td></tr>
+    <tr><td><kbd>⇧⌘U</kbd> / <kbd>Ctrl+Shift+U</kbd></td><td>Pasar lo seleccionado (o la palabra bajo el cursor) a MAYÚSCULAS o a minúsculas</td></tr>
+    <tr><td><kbd>⌘/</kbd> / <kbd>Ctrl+/</kbd></td><td>Comentar o descomentar los renglones seleccionados</td></tr>
+    <tr><td><kbd>⌥↑</kbd>/<kbd>⌥↓</kbd> / <kbd>Alt+↑</kbd>/<kbd>Alt+↓</kbd></td><td>Mover el renglón (o la selección) hacia arriba o abajo; con <kbd>Shift</kbd>, duplicarlo</td></tr>
+    <tr><td><kbd>⇧⌘K</kbd> / <kbd>Ctrl+Shift+K</kbd></td><td>Borrar el renglón</td></tr>
+    <tr><td><kbd>⌘D</kbd> / <kbd>Ctrl+D</kbd></td><td>Sumar la siguiente aparición de la palabra a la selección (edición múltiple)</td></tr>
     <tr><td><kbd>⌘</kbd>+clic / <kbd>Ctrl</kbd>+clic</td><td>Abrir el DDL de la tabla o rutina bajo el puntero</td></tr>
     <tr><td><kbd>Tab</kbd></td><td>Aceptar la sugerencia en gris, o saltar al hueco siguiente de un atajo</td></tr>
     <tr><td><kbd>F5</kbd></td><td>Refrescar el catálogo de la conexión activa</td></tr>
@@ -3405,7 +3417,7 @@ Si aparece una sesión de más de una hora, avisar en [[Guardia · a quién llam
 <div id="foot">
   <div class="pagenav" id="pagenav"></div>
   <p class="pagefoot"><strong>mini-tools</strong> — MIT. Go + Wails&nbsp;v2 + React. Documentación de la
-  v2.10.8; esta página no hace una sola petición externa.
+  v2.10.9; esta página no hace una sola petición externa.
   <a href="https://github.com/rafael180496/mini-tools">Código</a> ·
   <a href="https://github.com/rafael180496/mini-tools/releases">Descargas</a> ·
   <a href="https://github.com/rafael180496/mini-tools/blob/main/CHANGELOG.md">Cambios</a> ·
